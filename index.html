@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nova - USB AI</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --chat-bg: #1e293b;
+      --user-msg: #3b82f6;
+      --ai-msg: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #0ea5e9;
+      --success: #10b981;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--chat-bg);
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+    }
+
+    @media (min-width: 640px) {
+      .container {
+        height: 92vh;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #334155;
+      }
+    }
+
+    header {
+      background-color: #0b1120;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #1e293b;
+      gap: 12px;
+    }
+
+    .ai-info h1 {
+      font-size: 1.15rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--success);
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .brain-stats {
+      display: flex;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .stat-badge {
+      background: #0f172a;
+      padding: 3px 8px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    button.tool-btn,
+    label.tool-btn {
+      background: none;
+      border: 1px solid var(--text-muted);
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.2s;
+      display: inline-block;
+    }
+
+    button.tool-btn:hover,
+    label.tool-btn:hover {
+      background-color: var(--text-muted);
+      color: var(--bg-color);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    #chat-window {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      max-width: 86%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      line-height: 1.42;
+      animation: fadeIn 0.2s ease-in-out;
+      white-space: pre-wrap;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .msg-user {
+      background-color: var(--user-msg);
+      align-self: flex-end;
+      border-bottom-right-radius: 2px;
+    }
+
+    .msg-ai {
+      background-color: var(--ai-msg);
+      align-self: flex-start;
+      border-bottom-left-radius: 2px;
+      border: 1px solid #475569;
+    }
+
+    .system-msg {
+      align-self: center;
+      background: none;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-style: italic;
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .input-area {
+      display: flex;
+      padding: 12px;
+      background-color: #0b1120;
+      border-top: 1px solid #1e293b;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #user-input {
+      flex: 1 1 380px;
+      padding: 12px 15px;
+      border: none;
+      border-radius: 8px;
+      background-color: var(--chat-bg);
+      color: var(--text-main);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    #send-btn {
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0 18px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background-color 0.2s;
+      min-height: 42px;
+    }
+
+    #send-btn:hover {
+      background-color: #0284c7;
+    }
+
+    .mode-btn {
+      background: #0f172a;
+      color: var(--text-main);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0 10px;
+      min-height: 42px;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .feedback {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      opacity: 0.85;
+      display: flex;
+      gap: 10px;
+    }
+
+    .feedback span {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-content {
+      background: var(--chat-bg);
+      padding: 18px;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 80vh;
+      overflow-y: auto;
+      border: 1px solid #475569;
+    }
+
+    .dict-entry {
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #334155;
+    }
+
+    .reason-chip {
+      display: inline-block;
+      font-size: 0.72rem;
+      border: 1px solid #64748b;
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-top: 6px;
+    }
+
+    .emotion-meter {
+      margin-top: 4px;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="ai-info">
+        <h1 id="ui-name"><span class="status-dot"></span>Nova</h1>
+        <div class="brain-stats">
+          <span class="stat-badge">📖 Vocab: <b id="vocab-count">0</b></span>
+          <span class="stat-badge">🔗 Links: <b id="concept-count">0</b></span>
+          <span class="stat-badge">💭 Memory: <b id="memory-count">0</b></span>
+          <span class="stat-badge">🧠 Reasoning: <b id="reason-count">0</b></span>
+          <span class="stat-badge">❤️ Emotion: <b id="emotion-state">neutral</b></span>
+        </div>
+      </div>
+      <div class="tools">
+        <label class="tool-btn">
+          📖 Teach (TXT)
+          <input type="file" id="file-upload" accept=".txt" />
+        </label>
+        <button class="tool-btn" onclick="showBrain()">🧠 View Brain</button>
+        <button class="tool-btn" onclick="exportData()">💾 Save USB</button>
+      </div>
+    </header>
+
+    <div id="chat-window"></div>
+
+    <div class="input-area">
+      <input type="text" id="user-input" placeholder="Talk to Nova..." autocomplete="off" />
+      <button class="mode-btn" data-mode="1" onclick="setThinkingMode(1)">Fast</button>
+      <button class="mode-btn active" data-mode="2" onclick="setThinkingMode(2)">Thinking</button>
+      <button class="mode-btn" data-mode="4" onclick="setThinkingMode(4)">Deep</button>
+      <button id="send-btn">Send</button>
+    </div>
+  </div>
+
+  <div id="dict-modal" class="modal">
+    <div class="modal-content">
+      <h2>Nova's Offline Brain <span id="modal-stats"></span></h2>
+      <div id="dict-list"></div>
+      <button class="tool-btn" style="margin-top: 12px; width: 100%;" onclick="closeBrain()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const Personality = {
+      name: "Nova",
+      greeting() {
+        return "Hey, I'm Nova. I reason through ideas and track emotional tone while staying fully offline. What are you thinking about?";
+      }
+    };
+
+    let Dictionary = {};
+    let Concepts = {};
+    let SimilarConcepts = {};
+    let Memory = [];
+    let Thoughts = [];
+    let LanguageBrain = {};
+    let LanguageWeights = {};
+    let SentenceMemory = [];
+    let PhraseCount = {};
+    let ThinkingLoops = 2;
+
+    const ReasoningLog = [];
+    const Emotion = { valence: 0, arousal: 0.2, trust: 0.4, label: "neutral" };
+
+    const stopWords = new Set([
+      "the", "a", "an", "to", "of", "and", "or", "is", "it", "that", "this", "for", "in", "on", "with", "as", "at", "be", "are", "was", "were", "i", "you", "we", "they", "he", "she", "my", "your", "our"
+    ]);
+
+    const Lexicon = {
+      positive: ["good", "great", "love", "awesome", "fun", "beautiful", "helpful", "kind", "smart", "happy", "calm"],
+      negative: ["bad", "hate", "angry", "sad", "annoying", "violent", "fear", "pain", "broken", "worse"],
+      uncertainty: ["maybe", "idk", "not sure", "confused", "unclear", "possibly"],
+      urgency: ["now", "urgent", "quick", "immediately", "asap"],
+      empathy: ["feel", "feeling", "emotion", "upset", "lonely", "nervous", "excited"]
+    };
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function loadSystemData() {
+      Dictionary = JSON.parse(localStorage.getItem("nova_dictionary") || "{}");
+      Concepts = JSON.parse(localStorage.getItem("nova_concepts") || "{}");
+      SimilarConcepts = JSON.parse(localStorage.getItem("nova_similar") || "{}");
+      Memory = JSON.parse(localStorage.getItem("nova_memory") || "[]");
+      LanguageBrain = JSON.parse(localStorage.getItem("nova_language") || "{}");
+      LanguageWeights = JSON.parse(localStorage.getItem("nova_weights") || "{}");
+      SentenceMemory = JSON.parse(localStorage.getItem("nova_sentences") || "[]");
+      const emotionSaved = localStorage.getItem("nova_emotion");
+      if (emotionSaved) Object.assign(Emotion, JSON.parse(emotionSaved));
+
+      if (!Object.keys(Dictionary).length) {
+        ["hello", "offline", "ai", "reasoning", "emotion", "game", "story"].forEach((w) => {
+          Dictionary[w] = { type: "noun", strength: 1, seen: 1 };
+        });
+      }
+      updateStats();
+    }
+
+    function saveSystemData() {
+      localStorage.setItem("nova_dictionary", JSON.stringify(Dictionary));
+      localStorage.setItem("nova_concepts", JSON.stringify(Concepts));
+      localStorage.setItem("nova_similar", JSON.stringify(SimilarConcepts));
+      localStorage.setItem("nova_memory", JSON.stringify(Memory.slice(-120)));
+      localStorage.setItem("nova_language", JSON.stringify(LanguageBrain));
+      localStorage.setItem("nova_weights", JSON.stringify(LanguageWeights));
+      localStorage.setItem("nova_sentences", JSON.stringify(SentenceMemory.slice(-5000)));
+      localStorage.setItem("nova_emotion", JSON.stringify(Emotion));
+      updateStats();
+    }
+
+    function updateStats() {
+      let links = 0;
+      Object.keys(Concepts).forEach((k) => links += Concepts[k].length);
+      document.getElementById("vocab-count").innerText = Object.keys(Dictionary).length;
+      document.getElementById("concept-count").innerText = links;
+      document.getElementById("memory-count").innerText = Memory.length;
+      document.getElementById("reason-count").innerText = ReasoningLog.length;
+      document.getElementById("emotion-state").innerText = Emotion.label;
+    }
+
+    function tokenize(text) {
+      return text.toLowerCase().replace(/[^a-z0-9\s']/g, " ").split(/\s+/).filter(Boolean);
+    }
+
+    function learnWords(words) {
+      words.forEach((w) => {
+        if (stopWords.has(w) || w.length < 2) return;
+        if (!Dictionary[w]) Dictionary[w] = { type: "noun", strength: 1, seen: 0 };
+        Dictionary[w].seen = (Dictionary[w].seen || 0) + 1;
+        Dictionary[w].strength = (Dictionary[w].strength || 1) + 1;
+      });
+    }
+
+    function linkConcepts(words) {
+      const valid = words.filter((w) => !stopWords.has(w) && w.length > 2).slice(0, 25);
+      for (let i = 0; i < valid.length; i++) {
+        for (let j = 0; j < valid.length; j++) {
+          if (i === j) continue;
+          const a = valid[i];
+          const b = valid[j];
+          if (!Concepts[a]) Concepts[a] = [];
+          if (!Concepts[a].includes(b)) Concepts[a].unshift(b);
+          if (Concepts[a].length > 35) Concepts[a].pop();
+          if (!SimilarConcepts[a]) SimilarConcepts[a] = {};
+          SimilarConcepts[a][b] = (SimilarConcepts[a][b] || 0) + 1;
+        }
+      }
+    }
+
+    function learnSentenceStructure(words) {
+      for (let i = 0; i < words.length - 1; i++) {
+        const w = words[i];
+        const next = words[i + 1];
+        if (!LanguageBrain[w]) LanguageBrain[w] = [];
+        if (!LanguageWeights[w]) LanguageWeights[w] = {};
+        LanguageBrain[w].push(next);
+        LanguageWeights[w][next] = (LanguageWeights[w][next] || 0) + 1;
+        if (LanguageBrain[w].length > 160) LanguageBrain[w].shift();
+      }
+    }
+
+    function rememberSentence(sentence) {
+      const clean = sentence.trim();
+      if (!clean) return;
+      SentenceMemory.push(clean);
+      if (SentenceMemory.length > 12000) SentenceMemory.shift();
+    }
+
+    function detectTopic(words) {
+      const score = {};
+      words.forEach((w) => {
+        if (!Dictionary[w]) return;
+        score[w] = (score[w] || 0) + 1;
+        if (Concepts[w]) Concepts[w].forEach((k) => score[k] = (score[k] || 0) + 0.45);
+        if (SimilarConcepts[w]) {
+          Object.keys(SimilarConcepts[w]).forEach((k) => {
+            score[k] = (score[k] || 0) + SimilarConcepts[w][k] * 0.12;
+          });
+        }
+      });
+      return Object.keys(score).sort((a, b) => score[b] - score[a])[0] || words.find((w) => !stopWords.has(w)) || "idea";
+    }
+
+    function weightedNext(current) {
+      const weights = LanguageWeights[current];
+      if (!weights) return null;
+      const words = Object.keys(weights);
+      let total = 0;
+      words.forEach((k) => total += weights[k]);
+      let r = Math.random() * total;
+      for (const k of words) {
+        r -= weights[k];
+        if (r <= 0) return k;
+      }
+      return words[0];
+    }
+
+    function generateNovelSentence(seed, min = 7, max = 18) {
+      const keys = Object.keys(LanguageBrain);
+      if (!keys.length) return null;
+      let current = LanguageBrain[seed] ? seed : keys[Math.floor(Math.random() * keys.length)];
+      const length = min + Math.floor(Math.random() * (max - min + 1));
+      const out = [current];
+      for (let i = 0; i < length; i++) {
+        const next = weightedNext(current);
+        if (!next) break;
+        out.push(next);
+        current = next;
+      }
+      let sentence = out.join(" ").replace(/\s+/g, " ").trim();
+      if (!sentence) return null;
+      sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+      if (!/[.!?]$/.test(sentence)) sentence += ".";
+      PhraseCount[sentence] = (PhraseCount[sentence] || 0) + 1;
+      if (PhraseCount[sentence] > 2) return null;
+      return sentence;
+    }
+
+    function updateEmotion(words) {
+      const text = words.join(" ");
+      const has = (arr) => arr.some((k) => text.includes(k));
+      if (has(Lexicon.positive)) Emotion.valence += 0.15;
+      if (has(Lexicon.negative)) Emotion.valence -= 0.2;
+      if (has(Lexicon.urgency)) Emotion.arousal += 0.18;
+      if (has(Lexicon.uncertainty)) Emotion.trust -= 0.08;
+      if (has(Lexicon.empathy)) Emotion.trust += 0.1;
+
+      Emotion.valence = clamp(Emotion.valence * 0.96, -1, 1);
+      Emotion.arousal = clamp(Emotion.arousal * 0.93, 0, 1);
+      Emotion.trust = clamp(Emotion.trust * 0.985, 0, 1);
+
+      if (Emotion.valence > 0.35) Emotion.label = Emotion.arousal > 0.55 ? "excited" : "warm";
+      else if (Emotion.valence < -0.35) Emotion.label = Emotion.arousal > 0.55 ? "stressed" : "guarded";
+      else Emotion.label = Emotion.arousal > 0.6 ? "focused" : "neutral";
+    }
+
+    function reason(input, words, topic) {
+      const memoryHit = Memory.filter((m) => m.sender === "User" && m.text.toLowerCase().includes(topic)).slice(-2);
+      const links = (Concepts[topic] || []).slice(0, 4);
+
+      const goals = [];
+      if (input.includes("how") || input.includes("why")) goals.push("explain");
+      if (input.includes("help") || input.includes("build")) goals.push("assist");
+      if (input.includes("feel") || input.includes("emotion")) goals.push("empathize");
+      if (!goals.length) goals.push("respond");
+
+      const plan = [
+        `topic=${topic}`,
+        `goal=${goals.join("+")}`,
+        links.length ? `links=${links.join(",")}` : "links=none",
+        memoryHit.length ? `memory=${memoryHit.length}` : "memory=0",
+        `emotion=${Emotion.label}`
+      ];
+
+      ReasoningLog.push(plan.join(" | "));
+      if (ReasoningLog.length > 80) ReasoningLog.shift();
+      return { links, memoryHit, goals, plan };
+    }
+
+    function composeResponse(topic, reasoning) {
+      const lines = [];
+      const emotionPreamble = {
+        warm: "I like where this is going",
+        excited: "This is energizing to think through",
+        focused: "Let me think carefully",
+        guarded: "I want to answer carefully",
+        stressed: "I feel some pressure in this topic",
+        neutral: "Here is how I see it"
+      };
+
+      lines.push(`${emotionPreamble[Emotion.label] || emotionPreamble.neutral}:`);
+
+      if (reasoning.links.length) {
+        lines.push(`I connect ${topic} with ${reasoning.links.slice(0, 2).join(" and ")}, so I can reason from those relationships.`);
+      } else {
+        lines.push(`I don't have many links for ${topic} yet, so I'm reasoning from nearby words and your phrasing.`);
+      }
+
+      if (reasoning.memoryHit.length) {
+        const remembered = reasoning.memoryHit[reasoning.memoryHit.length - 1].text;
+        lines.push(`I also remember you said: "${remembered}" and that changes how I interpret your intent.`);
+      }
+
+      let novel = null;
+      for (let i = 0; i < 4; i++) {
+        novel = generateNovelSentence(topic);
+        if (novel) break;
+      }
+
+      if (!novel && SentenceMemory.length) {
+        novel = SentenceMemory[Math.floor(Math.random() * SentenceMemory.length)].trim();
+      }
+
+      if (!novel) {
+        novel = `If you give me one more detail about ${topic}, I can build a stronger answer with better context.`;
+      }
+
+      lines.push(novel);
+
+      if (reasoning.goals.includes("assist")) {
+        lines.push("If you want, I can break this into concrete implementation steps next.");
+      }
+
+      return lines.join(" ");
+    }
+
+    function processAI(inputText) {
+      const lower = inputText.toLowerCase().trim();
+      if (!lower) return "";
+      if (lower === "hi" || lower === "hello") return Personality.greeting();
+
+      const words = tokenize(lower);
+      learnWords(words);
+      linkConcepts(words);
+      learnSentenceStructure(words);
+      updateEmotion(words);
+
+      const topic = detectTopic(words);
+      const reasoning = reason(lower, words, topic);
+      saveSystemData();
+      return composeResponse(topic, reasoning);
+    }
+
+    function rateResponse(text, positive) {
+      const words = tokenize(text);
+      words.forEach((w) => {
+        if (!Dictionary[w]) return;
+        Dictionary[w].strength = clamp((Dictionary[w].strength || 1) + (positive ? 2 : -1), 1, 9999);
+      });
+      Emotion.trust = clamp(Emotion.trust + (positive ? 0.05 : -0.06), 0, 1);
+      Emotion.valence = clamp(Emotion.valence + (positive ? 0.08 : -0.08), -1, 1);
+      appendSystemMessage(positive ? "Nova learned that answer felt useful 👍" : "Nova learned that answer was weak 👎");
+      saveSystemData();
+    }
+
+    function appendMessage(sender, text, reasoningPlan = "") {
+      const chatWindow = document.getElementById("chat-window");
+      const msgDiv = document.createElement("div");
+      msgDiv.classList.add("message", sender === "User" ? "msg-user" : "msg-ai");
+      msgDiv.innerText = text;
+
+      if (sender !== "User") {
+        const chip = document.createElement("div");
+        chip.className = "reason-chip";
+        chip.innerText = reasoningPlan || "reasoned-response";
+        msgDiv.appendChild(chip);
+
+        const meter = document.createElement("div");
+        meter.className = "emotion-meter";
+        meter.innerText = `emotion: ${Emotion.label} | trust ${(Emotion.trust * 100).toFixed(0)}%`;
+        msgDiv.appendChild(meter);
+
+        const fb = document.createElement("div");
+        fb.className = "feedback";
+        const up = document.createElement("span");
+        up.innerText = "👍";
+        up.onclick = () => rateResponse(text, true);
+        const down = document.createElement("span");
+        down.innerText = "👎";
+        down.onclick = () => rateResponse(text, false);
+        fb.append(up, down);
+        msgDiv.appendChild(fb);
+      }
+
+      chatWindow.appendChild(msgDiv);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+
+      Memory.push({ sender, text, ts: Date.now() });
+      if (Memory.length > 120) Memory.shift();
+      saveSystemData();
+    }
+
+    function appendSystemMessage(text) {
+      const chatWindow = document.getElementById("chat-window");
+      const msgDiv = document.createElement("div");
+      msgDiv.classList.add("system-msg");
+      msgDiv.innerText = text;
+      chatWindow.appendChild(msgDiv);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function setThinkingMode(times) {
+      ThinkingLoops = times;
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.mode) === times);
+      });
+      appendSystemMessage(`Thinking mode: ${times} learning pass${times > 1 ? "es" : ""}.`);
+    }
+
+    function handleSend() {
+      const input = document.getElementById("user-input");
+      const text = input.value.trim();
+      if (!text) return;
+      appendMessage("User", text);
+      input.value = "";
+
+      setTimeout(() => {
+        const response = processAI(text);
+        const plan = ReasoningLog[ReasoningLog.length - 1] || "reasoned-response";
+        appendMessage(Personality.name, response, plan);
+      }, 350 + Math.random() * 600);
+    }
+
+    function ingestDocument(text) {
+      const sentences = text.match(/[^.!?]+[.!?]?/g) || [text];
+      let wordsLearned = 0;
+      let linksLearned = 0;
+
+      for (let pass = 0; pass < ThinkingLoops; pass++) {
+        sentences.forEach((s) => {
+          rememberSentence(s);
+          const words = tokenize(s);
+          const before = Object.keys(Dictionary).length;
+          learnWords(words);
+          linkConcepts(words);
+          learnSentenceStructure(words);
+          wordsLearned += Math.max(0, Object.keys(Dictionary).length - before);
+          linksLearned += Math.max(0, words.length - 1);
+        });
+      }
+
+      saveSystemData();
+      appendSystemMessage(`Finished reading. Learned ${wordsLearned} new words and ${linksLearned} link updates.`);
+    }
+
+    function showBrain() {
+      const list = document.getElementById("dict-list");
+      list.innerHTML = "";
+      let links = 0;
+      Object.keys(Concepts).forEach((k) => links += Concepts[k].length);
+      document.getElementById("modal-stats").innerText = `(${Object.keys(Dictionary).length} words | ${links} links | ${ReasoningLog.length} reasoning traces)`;
+
+      Object.keys(Dictionary).sort().slice(0, 500).forEach((word) => {
+        const data = Dictionary[word];
+        const related = (Concepts[word] || []).slice(0, 5).join(", ") || "none";
+        const div = document.createElement("div");
+        div.className = "dict-entry";
+        div.innerHTML = `<b>${word}</b> <span style="color:#94a3b8">(${data.type || "token"}, strength ${data.strength || 1})</span><br><span style="color:#38bdf8">links:</span> ${related}`;
+        list.appendChild(div);
+      });
+      document.getElementById("dict-modal").style.display = "flex";
+    }
+
+    function closeBrain() {
+      document.getElementById("dict-modal").style.display = "none";
+    }
+
+    function exportData() {
+      const payload = {
+        dictionary: Dictionary,
+        concepts: Concepts,
+        similar: SimilarConcepts,
+        memory: Memory,
+        language: LanguageBrain,
+        weights: LanguageWeights,
+        sentences: SentenceMemory,
+        emotion: Emotion,
+        reasoning: ReasoningLog
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "nova_offline_brain.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      appendSystemMessage("Brain exported locally.");
+    }
+
+    document.getElementById("send-btn").addEventListener("click", handleSend);
+    document.getElementById("user-input").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") handleSend();
+    });
+
+    document.getElementById("file-upload").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      appendSystemMessage(`Nova is reading ${file.name}...`);
+      reader.onload = (evt) => ingestDocument(String(evt.target?.result || ""));
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    window.onload = () => {
+      loadSystemData();
+      const recent = Memory.slice(-6);
+      if (recent.length) {
+        appendSystemMessage("--- loaded memory ---");
+        recent.forEach((m) => appendMessage(m.sender, m.text));
+      } else {
+        setTimeout(() => appendMessage(Personality.name, Personality.greeting(), "boot|emotion=neutral"), 350);
+      }
+    };
+  </script>
+</body>
+</html>
